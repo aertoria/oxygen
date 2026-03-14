@@ -1,0 +1,84 @@
+1) What OpenAI has publicly confirmed
+
+OpenAI says Codex has a “Codex core” that contains the agent logic and can run and persist one Codex thread/session. The App Server is a long-lived process that hosts these core threads and exposes them to clients through a client-friendly, bidirectional JSON-RPC API. The App Server has four main pieces: stdio reader, Codex message processor, thread manager, and core threads. One client request can produce many streamed updates, and the server can also initiate requests back to the client when it needs approvals or input.  ￼
+
+OpenAI also says different Codex surfaces sit on top of the same harness:
+	•	Local apps / IDEs: typically launch a local App Server child process and keep a bidirectional stdio JSON-RPC channel open.  ￼
+	•	Codex Web / cloud: provisions a container with the checked-out workspace, launches the App Server inside it, and streams task events to the browser via backend infrastructure.  ￼
+	•	CLI / TUI: is being aligned to use the same App Server model.  ￼
+
+OpenAI also says Codex runs tasks in parallel, each in its own sandbox/cloud environment preloaded with the repo. They’ve described built-in worktrees, cloud environments, and multi-agent workflows in the Codex app.  ￼
+
+On the model side, OpenAI’s recent public materials say:
+	•	GPT-5.4 in Codex is the recommended model for most Codex tasks and includes stronger agentic workflows, tool use, and experimental support for a 1M context window.  ￼
+	•	GPT-5.2-Codex added better long-horizon work, context compaction, refactors/migrations, and improved terminal-use / cybersecurity behavior.  ￼
+
+⸻
+
+2) How to implement a Codex-like system
+
+A. System goals
+
+A Codex-like coding agent needs to do five things well:
+	1.	Understand a codebase
+	2.	Plan multi-step work
+	3.	Use tools safely
+	4.	Edit, run, test, and verify
+	5.	Stream progress and ask for approval when needed
+
+That implies an architecture with:
+	•	a client surface
+	•	an agent runtime
+	•	a tool execution layer
+	•	a workspace/sandbox layer
+	•	a memory/context layer
+	•	an orchestrator for long-running tasks
+
+
+
++--------------------------- CLIENTS ---------------------------+
+|  CLI  |  VS Code/JetBrains/Xcode  |  Desktop App  |  Web UI |
++------------------------------+--------------------------------+
+                               |
+                               | Bidirectional JSON-RPC
+                               v
++-------------------------- APP SERVER -------------------------+
+|  stdio/ws/http adapter                                        |
+|  request router                                                |
+|  event streamer                                                |
+|  approval broker                                               |
+|  session/thread manager                                        |
++------------------------------+--------------------------------+
+                               |
+                               v
++-------------------------- CODEX CORE --------------------------+
+|  planner                                                        |
+|  agent loop                                                     |
+|  tool policy / guardrails                                       |
+|  context builder / compactor                                    |
+|  patch synthesizer                                              |
+|  verifier                                                       |
++------------------------------+--------------------------------+
+                               |
+                +--------------+--------------+
+                |                             |
+                v                             v
++---------------------------+    +-----------------------------+
+| TOOL EXECUTION LAYER      |    | MEMORY / INDEXING          |
+| shell                     |    | repo symbol index          |
+| git/worktree              |    | embeddings / code search   |
+| test runner               |    | thread history             |
+| linter/formatter          |    | summaries / compaction     |
+| file editor               |    | run artifacts              |
+| browser/computer-use      |    | policy + config            |
++---------------------------+    +-----------------------------+
+                |
+                v
++-------------------------- SANDBOX LAYER ----------------------+
+| per-task container / VM / worktree                            |
+| repo checkout                                                  |
+| secrets injection                                              |
+| network policy                                                 |
+| filesystem policy                                              |
+| resource limits                                                |
++---------------------------------------------------------------+

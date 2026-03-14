@@ -117,6 +117,18 @@ type GettingStartedActionEvent = {
 type RecentEntry = (IRecentFolder | IRecentWorkspace) & { id: string };
 
 const REDUCED_MOTION_KEY = 'workbench.welcomePage.preferReducedMotion';
+const PIAS_PIXEL_ART = [
+	// allow-any-unicode-next-line
+	'████  ███   ███   ███',
+	// allow-any-unicode-next-line
+	'█  █   █   █   █ █',
+	// allow-any-unicode-next-line
+	'████   █   █████  ███',
+	// allow-any-unicode-next-line
+	'█      █   █   █    █',
+	// allow-any-unicode-next-line
+	'█     ███  █   █ ███',
+].join('\n');
 export class GettingStartedPage extends EditorPane {
 
 	public static readonly ID = 'gettingStartedPage';
@@ -162,7 +174,7 @@ export class GettingStartedPage extends EditorPane {
 	private detailsRenderer: GettingStartedDetailsRenderer;
 
 	private readonly categoriesSlideDisposables: DisposableStore;
-	private showFeaturedWalkthrough = true;
+	private showFeaturedWalkthrough = false;
 
 	get editorInput(): GettingStartedInput | undefined {
 		return this._input as GettingStartedInput | undefined;
@@ -920,6 +932,9 @@ export class GettingStartedPage extends EditorPane {
 		}));
 
 		const header = $('.header', {},
+			$('div.oxygen-welcome-hero', {},
+				$('pre.oxygen-pixel-art', { 'aria-label': 'PIAS' }, PIAS_PIXEL_ART)
+			),
 			$('h1.product-name.caption', {}, this.productService.nameLong),
 			$('p.subtitle.description', {}, localize({ key: 'gettingStarted.editingEvolved', comment: ['Shown as subtitle on the Welcome page.'] }, "Editing evolved"))
 		);

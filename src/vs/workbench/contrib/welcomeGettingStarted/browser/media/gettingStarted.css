@@ -54,6 +54,33 @@
 	flex: 1 100%;
 }
 
+.monaco-workbench .part.editor > .content .gettingStartedContainer .oxygen-welcome-hero {
+	margin-bottom: 18px;
+	padding: 16px 18px;
+	border: 1px solid var(--vscode-panel-border);
+	border-radius: 10px;
+	background: color-mix(in srgb, var(--vscode-editorInlayHint-background, var(--vscode-editorWidget-background)) 72%, transparent);
+	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--vscode-focusBorder) 14%, transparent);
+	overflow: auto;
+	width: fit-content;
+	max-width: 100%;
+}
+
+.monaco-workbench .part.editor > .content .gettingStartedContainer .oxygen-pixel-art {
+	margin: 0;
+	display: inline-block;
+	font-family: var(--monaco-monospace-font), monospace;
+	font-size: clamp(10px, 0.45vw + 9px, 16px);
+	line-height: 1.05;
+	letter-spacing: 0;
+	white-space: pre;
+	color: var(--vscode-terminal-ansiCyan);
+	text-shadow: 2px 0 0 color-mix(in srgb, var(--vscode-terminal-ansiBlue) 55%, transparent);
+	image-rendering: pixelated;
+	user-select: text;
+	-webkit-user-select: text;
+}
+
 .monaco-workbench .part.editor > .content .gettingStartedContainer .subtitle {
 	margin-top: .6em;
 	font-size: 2em;

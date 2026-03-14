@@ -12,6 +12,7 @@ export interface OxygenBackendConfig {
 	host: string;
 	apiKeys: {
 		anthropic?: string;
+		google?: string;
 		openai?: string;
 	};
 	auth: {
@@ -28,19 +29,27 @@ export function loadConfig(): OxygenBackendConfig {
 		host: '127.0.0.1',
 		apiKeys: {
 			anthropic: process.env.ANTHROPIC_API_KEY,
+			google: process.env.GOOGLE_API_KEY || process.env.GEMINI_API_KEY,
 			openai: process.env.OPENAI_API_KEY,
 		},
 		auth: {
 			enabled: false,
-			secret: process.env.OXYGEN_AUTH_SECRET || '',
+			secret: process.env.OXYGEN_CODING_AGENT_AUTH_SECRET || process.env.OXYGEN_AUTH_SECRET || '',
 		},
-		defaultProvider: 'anthropic',
-		defaultModel: 'claude-sonnet-4-20250514',
+		defaultProvider: 'google',
+		defaultModel: 'gemini-2.5-pro',
 	};
 
-	// Try loading from ~/.oxygen/config.json
-	const configPath = join(homedir(), '.oxygen', 'config.json');
-	if (existsSync(configPath)) {
+	const configPaths = [
+		join(homedir(), '.oxygen-coding-agent', 'config.json'),
+		join(homedir(), '.oxygen', 'config.json'), // legacy path
+	];
+
+	for (const configPath of configPaths) {
+		if (!existsSync(configPath)) {
+			continue;
+		}
+
 		try {
 			const fileConfig = JSON.parse(readFileSync(configPath, 'utf-8'));
 			return {

@@ -1,0 +1,284 @@
+# Oxygen: Design Document & Execution Plan
+
+**Version:** 0.1 — March 14, 2026
+**Status:** Early Prototype → Build Phase
+**Author:** Ethan + Claude
+
+---
+
+## 1. Vision & Thesis
+
+Oxygen is an end-to-end AI development platform that transforms a single idea prompt into a production-ready product. Unlike existing tools (Replit, Lovable, Bolt, Cursor) that operate at the **execution** and **design** levels, Oxygen targets the two highest levels of AI innovation: **transfer learning** (reusing proven patterns, components, and architecture from similar products) and **0-1 creation** (generating genuinely novel solutions to new problems).
+
+### The Four Levels of AI Innovation
+
+| Level | Description | Who Does It Today | Oxygen's Position |
+|-------|-------------|-------------------|-------------------|
+| **L1: Execute** | Generate code from instructions | Cursor, Copilot, Bolt | Table stakes — Oxygen does this |
+| **L2: Design** | Scaffold UI/UX and structure | v0, Lovable, Replit Agent | Table stakes — Oxygen does this |
+| **L3: Transfer Learn** | Research, find reusable components, apply industry patterns | **Nobody end-to-end** | **Primary differentiator** |
+| **L4: 0→1 Create** | Novel architecture, original solutions to new problems | Partially Devin | **North star** |
+
+### The Core Bet
+
+Current tools ask: "Here's a spec, generate code." Oxygen asks: "Here's an idea — what should we build, how have others solved this, what can we reuse, and what needs to be invented?" The research phase is the product.
+
+---
+
+## 2. Competitive Landscape
+
+### What Exists Today
+
+**Replit Agent** — Multi-agent execution with user-guided iteration. Self-testing, 200-minute autonomy. Strong at L1, requires continuous user engagement. No research phase.
+
+**Lovable** — Fast full-stack scaffolding (React/TS/Tailwind). Multi-LLM orchestration. 60-70% production readiness ceiling. Good at L1-L2, no component discovery or architecture research.
+
+**Bolt.new** — Browser-based WebContainers, clean code output, strong visual feedback. Best-in-class developer experience for L1 execution. No planning or research layer.
+
+**v0 (Vercel)** — Design-to-code transfer learning for UI components. Figma integration. Frontend-only. The closest to L3 but limited to visual components, not full-stack architecture.
+
+**Cursor / Windsurf** — AI-augmented IDEs. Cursor uses @ context selection; Windsurf has RAG-based 200K token context. Both are L1 execution tools that require human architects.
+
+**Devin (Cognition)** — Most autonomous agent. Independent planning, multi-file execution, learns new tech from docs. Approaches L3-L4 but operates as a developer, not a product thinker. No research-first workflow.
+
+### The Gap Oxygen Fills
+
+No existing tool performs the full loop: **research → synthesize → architect → plan → execute → validate → iterate**. Every tool starts at "execute" or at best "plan then execute." None research the problem space, find reusable solutions, or propose architecture before writing a single line of code.
+
+---
+
+## 3. User Personas & Experience
+
+Oxygen adapts its workflow to three user tiers:
+
+### Tier 1: Non-Technical Founder
+**Input:** "I want to build an app like Calendly but for dog groomers"
+**Oxygen does:** Full research (competitor analysis, feature discovery, tech stack recommendation), generates PRD, proposes architecture, builds MVP, deploys.
+**Key value:** They get a researched, opinionated product — not just code.
+
+### Tier 2: Technical PM / Designer
+**Input:** "Build a scheduling system with these Figma mockups and integrate with Stripe"
+**Oxygen does:** Researches scheduling libraries, finds reusable components (e.g., react-big-calendar), proposes data model, identifies Stripe integration patterns, executes with design fidelity.
+**Key value:** They get architecture decisions made for them, backed by research.
+
+### Tier 3: Developer Seeking 10x Speed
+**Input:** "I need a real-time collaborative editor. Use CRDT. Here's my existing auth system."
+**Oxygen does:** Researches CRDT implementations (Yjs vs Automerge), finds reference architectures, proposes integration with existing codebase, generates implementation with tests.
+**Key value:** They get weeks of research compressed into minutes.
+
+### The One-Prompt Interface
+
+Every interaction starts the same way — a single prompt. Oxygen asks zero clarifying questions upfront. Instead, it goes deep on research and comes back with a structured proposal the user can approve, modify, or redirect. This inverts the typical chatbot pattern of "20 questions before doing anything."
+
+---
+
+## 4. Core Architecture
+
+### 4.1 The Oxygen Pipeline
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│                     USER'S ONE PROMPT                        │
+└──────────────────────────┬──────────────────────────────────┘
+                           │
+                           ▼
+┌──────────────────────────────────────────────────────────────┐
+│  PHASE 1: RESEARCH AGENT                                      │
+│  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────────┐ │
+│  │ Competitor│  │ Component│  │ Pattern  │  │ Technology   │ │
+│  │ Analysis  │  │ Discovery│  │ Mining   │  │ Evaluation   │ │
+│  └──────────┘  └──────────┘  └──────────┘  └──────────────┘ │
+│                                                               │
+│  Outputs: Research Brief (what exists, what to reuse,         │
+│           what needs to be invented)                          │
+└──────────────────────────┬───────────────────────────────────┘
+                           │
+                           ▼
+┌──────────────────────────────────────────────────────────────┐
+│  PHASE 2: ARCHITECT AGENT                                     │
+│  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────────┐ │
+│  │ PRD      │  │ Design   │  │ Test     │  │ Milestone    │ │
+│  │ Generator│  │ Doc Gen  │  │ Plan Gen │  │ Planner      │ │
+│  └──────────┘  └──────────┘  └──────────┘  └──────────────┘ │
+│                                                               │
+│  Outputs: PRD, Design Doc, Test Plan, Milestone Map           │
+│  *** USER REVIEW GATE — approve/modify/redirect ***           │
+└──────────────────────────┬───────────────────────────────────┘
+                           │
+                           ▼
+┌──────────────────────────────────────────────────────────────┐
+│  PHASE 3: BUILDER AGENTS (parallel)                           │
+│  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────────┐ │
+│  │ Frontend │  │ Backend  │  │ Database │  │ Integration  │ │
+│  │ Agent    │  │ Agent    │  │ Agent    │  │ Agent        │ │
+│  └──────────┘  └──────────┘  └──────────┘  └──────────────┘ │
+│                                                               │
+│  Wires to Shared Services when available; generates custom    │
+│  code only for what doesn't exist yet. Quality-gated.         │
+└──────────────────────────┬───────────────────────────────────┘
+                           │
+                           ▼
+┌──────────────────────────────────────────────────────────────┐
+│  PHASE 4: VALIDATOR AGENT                                     │
+│  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────────┐ │
+│  │ Test     │  │ Security │  │ Perf     │  │ Design       │ │
+│  │ Runner   │  │ Scan     │  │ Audit    │  │ Review       │ │
+│  └──────────┘  └──────────┘  └──────────┘  └──────────────┘ │
+│                                                               │
+│  Outputs: Quality Report, Fixes, Deployment Candidate         │
+└──────────────────────────┬───────────────────────────────────┘
+                           │
+                           ▼
+┌──────────────────────────────────────────────────────────────┐
+│  PHASE 5: DEPLOY + ITERATE                                    │
+│  Preview URL → User Feedback → Refinement Loop                │
+└──────────────────────────────────────────────────────────────┘
+```
+
+### 4.2 The Research Agent (Oxygen's Secret Weapon)
+
+This is what separates Oxygen from everything else. When a user says "build me X," the Research Agent kicks off before any code is written.
+
+**Sub-agents:**
+
+**Competitor Analyst** — Searches the web for existing products solving the same problem. Extracts features, pricing models, UX patterns, tech stacks (where discoverable). Produces a competitive brief.
+
+**Component Scout** — Searches npm, PyPI, GitHub, and design system registries for reusable packages. Evaluates by: stars, maintenance status, bundle size, API quality, license compatibility. Produces a recommended component list with rationale.
+
+**Pattern Miner** — Searches for architectural patterns used in similar applications. Looks at open-source reference implementations, blog posts about scaling similar systems, database schema patterns. Produces architecture recommendations.
+
+**Technology Evaluator** — Given the problem constraints, evaluates tech stack options (e.g., "for real-time: WebSockets vs SSE vs WebRTC" or "for auth: Clerk vs Auth0 vs custom"). Produces a tech stack decision matrix with trade-offs.
+
+**Output format — Research Brief:**
+```
+## Research Brief: [Project Name]
+### Problem Space
+### Existing Solutions (competitor analysis)
+### Reusable Components (with confidence scores)
+### Recommended Architecture
+### Technology Decisions (with trade-off matrices)
+### What Needs to Be Invented (0-1 components)
+### Risk Assessment
+```
+
+### 4.3 Context Management — The Claw System
+
+Long-running builds will exceed any context window. Oxygen uses a hierarchical memory system inspired by Claude Code's auto-compaction and OpenClaw's structured notes.
+
+**Three-Tier Memory:**
+
+**Tier 1 — Active Context (hot):** Current milestone, active files, recent decisions. Lives in the LLM's context window. Target: <50% of available tokens at any time.
+
+**Tier 2 — Session Memory (warm):** Compressed summaries of completed milestones, key decisions and their rationale, architectural constraints. Stored as structured markdown files. Injected on-demand when relevant.
+
+**Tier 3 — Project Memory (cold):** Full research brief, complete PRD, all generated code, test results, user feedback. Stored in SQLite + vector embeddings. Retrieved via semantic search when agents need historical context.
+
+**The "Claw" Reminder Protocol:**
+
+At the start of every agent invocation, inject a structured reminder:
+```
+## CLAW REMINDER — [Milestone N of M]
+Project: [name]
+Current objective: [milestone description]
+Key constraints: [from design doc]
+Completed: [summary of prior milestones]
+Blocked on: [if anything]
+Quality bar: [acceptance criteria for this milestone]
+```
+
+This prevents context drift across long builds and ensures every agent invocation is grounded in the project's full history.
+
+### 4.4 Quality Gate System
+
+Every milestone passes through automated gates before proceeding:
+
+| Gate | Check | Tool | Pass Criteria |
+|------|-------|------|---------------|
+| **Lint** | Code formatting, style | ESLint, Prettier, Ruff | Zero errors |
+| **Type** | Type safety | TypeScript strict, mypy | Zero errors |
+| **Test** | Unit + integration | Vitest, Pytest | >80% coverage, all pass |
+| **Security** | Vulnerability scan | npm audit, Snyk | No critical/high |
+| **Performance** | Bundle size, load time | Lighthouse, bundlesize | Score >80 |
+| **Accessibility** | WCAG compliance | axe-core | Zero critical violations |
+| **Design** | Matches design spec | Visual regression | <5% diff |
+| **Architecture** | Follows design doc | Custom AI reviewer | Approved |
+
+If a gate fails, the Builder Agent gets the failure report and self-corrects (up to 3 attempts). If it can't fix it, the issue escalates to the user with a clear explanation and options.
+
+---
+
+## 5. Shared Service Layer
+
+As Oxygen builds projects, common capabilities are extracted into **hosted, API-callable shared services**. Any future project consumes them with a single API call — no infrastructure to configure, no dependencies to install, no code to generate. Over time, the service catalog compounds: every project Oxygen builds makes the next one faster.
+
+### 5.1 The Idea
+
+Instead of regenerating an AI chat backend, a payment flow, or a retrieval system from scratch for every project, Oxygen maintains a growing catalog of production-ready microservices. Builder Agents check the catalog first — if a shared service exists for a capability, they wire to it via API. Custom code is only generated for what doesn't already exist.
+
+### 5.2 Starter Services
+
+Oxygen ships with an initial set of shared services across two tiers:
+
+**Application Services** — Features users interact with:
+
+| Service | What It Does | Example API Call |
+|---------|-------------|------------------|
+| **AI Chat** | Conversational AI with streaming, context management, model routing | `oxygen.chat.send(thread, message)` |
+| **Retrieval / RAG** | Document ingestion, embedding, vector search, retrieval-augmented generation | `oxygen.rag.query(collection, question)` |
+| **Payments** | Stripe/gateway integration, subscriptions, invoicing, webhooks | `oxygen.pay.checkout(plan, customer)` |
+| **Auth** | Sign-up, login, OAuth, session management, RBAC | `oxygen.auth.verify(token)` |
+| **Notifications** | Email, SMS, push notifications, in-app messaging | `oxygen.notify.send(channel, payload)` |
+| **Storage** | File upload, image processing, CDN-backed delivery | `oxygen.storage.upload(file)` |
+
+**Infrastructure Services** — The plumbing every project needs but nobody wants to build:
+
+| Service | What It Does | Example API Call |
+|---------|-------------|------------------|
+| **Database** | Managed connection pooling, migrations, multi-tenant schema isolation, read replicas | `oxygen.db.connect(schema)` |
+| **Quota & Rate Limiting** | Per-user/per-tenant usage caps, throttling, billing-tier enforcement | `oxygen.quota.check(tenant, resource)` |
+| **Debugging** | Structured logging, error tracking, distributed tracing, session replay | `oxygen.debug.capture(context)` |
+| **Evaluation** | A/B testing, feature flags, model eval pipelines, metrics collection | `oxygen.eval.track(experiment, variant, result)` |
+
+Each service is a standalone, production-hardened backend with:
+- **REST + gRPC APIs** and auto-generated SDKs
+- **Built-in observability** (logging, metrics, tracing)
+- **Multi-tenant isolation** (tenant-scoped API keys, data partitioning)
+- **Horizontal scalability** baked in from day one
+
+### 5.3 How Projects Consume Services
+
+When a Builder Agent identifies a capability that matches a shared service, it wires in the SDK instead of generating custom code:
+
+```javascript
+// Instead of generating 500 lines of chat backend...
+import { OxygenChat } from '@oxygen/sdk';
+
+const chat = new OxygenChat({ apiKey: process.env.OXYGEN_KEY });
+const reply = await chat.send({
+  thread: threadId,
+  message: userInput,
+  model: 'auto'  // Oxygen picks the best model
+});
+```
+
+The project ships faster, the code is simpler, and the underlying service improves for everyone.
+
+### 5.4 The Growth Flywheel
+
+The service catalog grows organically:
+
+1. **Build** — Oxygen builds a project that needs a capability not yet in the catalog (e.g., a booking/scheduling engine).
+2. **Extract** — After the project ships, Oxygen identifies the generalizable parts and extracts them into a new shared service.
+3. **Harden** — The service gets tests, docs, multi-tenancy, and observability.
+4. **Catalog** — The new service joins the catalog. Every future project with a similar need consumes it via API.
+5. **Improve** — As more projects use the service, edge cases get handled, performance improves, and the API stabilizes.
+
+This creates a compounding advantage: the 100th project Oxygen builds is dramatically faster than the 1st, because most of the hard problems have already been solved and are running as services.
+
+### 5.5 Service vs. Custom Code Decision
+
+The Research Agent and Builder Agents follow a simple hierarchy:
+
+1. **Shared Service exists?** → Wire to it via SDK. Done.
+2. **No service, but a proven pattern exists?** → Generate code following the pattern.
+3. **No service, no pattern?** → 0→1 creation. Flag as a candidate for future service extraction.

@@ -65,6 +65,19 @@ const otherEntries: WatermarkEntry[] = [
 	openSettings,
 ];
 
+const PIAS_PIXEL_ART = [
+	// allow-any-unicode-next-line
+	'████  ███   ███   ███',
+	// allow-any-unicode-next-line
+	'█  █   █   █   █ █',
+	// allow-any-unicode-next-line
+	'████   █   █████  ███',
+	// allow-any-unicode-next-line
+	'█      █   █   █    █',
+	// allow-any-unicode-next-line
+	'█     ███  █   █ ███',
+].join('\n');
+
 export class EditorGroupWatermark extends Disposable {
 
 	private static readonly CACHED_WHEN = 'editorGroupWatermark.whenConditions';
@@ -95,11 +108,13 @@ export class EditorGroupWatermark extends Disposable {
 
 		const elements = h('.editor-group-watermark', [
 			h('.watermark-container', [
-				h('.letterpress'),
+				h('pre.oxygen-pixel-art@wordmark'),
 				h('.shortcuts@shortcuts'),
 			])
 		]);
 
+		elements.wordmark.textContent = PIAS_PIXEL_ART;
+		elements.wordmark.setAttribute('aria-label', localize('oxygenWordmark', 'PIAS'));
 		append(container, elements.root);
 		this.shortcuts = elements.shortcuts;
 

@@ -15,9 +15,11 @@ interface ChatRequestBody {
 	maxTokens?: number;
 }
 
-export async function chatRoutes(app: FastifyInstance, registry: ProviderRegistry, defaultProvider: string) {
+export async function chatRoutes(app: FastifyInstance, registry: ProviderRegistry, defaultProvider: string, defaultModel: string) {
 	app.post<{ Body: ChatRequestBody }>('/v1/chat', async (request, reply) => {
 		const { messages, provider: providerId, model, systemPrompt, maxTokens } = request.body;
+		const providerKeyHeader = request.headers['x-oxygen-provider-key'];
+		const providerKey = Array.isArray(providerKeyHeader) ? providerKeyHeader[0] : providerKeyHeader;
 
 		if (!messages || !Array.isArray(messages) || messages.length === 0) {
 			return reply.status(400).send({ error: 'messages is required and must be a non-empty array' });
@@ -25,7 +27,7 @@ export async function chatRoutes(app: FastifyInstance, registry: ProviderRegistr
 
 		let llmProvider;
 		try {
-			llmProvider = registry.get(providerId || defaultProvider);
+			llmProvider = registry.get(providerId || defaultProvider, providerKey);
 		} catch (err) {
 			return reply.status(400).send({ error: (err as Error).message });
 		}
@@ -35,12 +37,14 @@ export async function chatRoutes(app: FastifyInstance, registry: ProviderRegistr
 			'Cache-Control': 'no-cache',
 			'Connection': 'keep-alive',
 			'X-Accel-Buffering': 'no',
+			'Access-Control-Allow-Origin': '*',
+			'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Oxygen-Provider-Key',
 		});
 
 		try {
 			for await (const chunk of llmProvider.chat({
 				messages,
-				model: model || 'claude-sonnet-4-20250514',
+				model: model || defaultModel,
 				systemPrompt,
 				maxTokens,
 			})) {

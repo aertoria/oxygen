@@ -15,9 +15,11 @@ interface CompletionRequestBody {
 	maxTokens?: number;
 }
 
-export async function completionRoutes(app: FastifyInstance, registry: ProviderRegistry, defaultProvider: string) {
+export async function completionRoutes(app: FastifyInstance, registry: ProviderRegistry, defaultProvider: string, defaultModel: string) {
 	app.post<{ Body: CompletionRequestBody }>('/v1/completions', async (request, reply) => {
 		const { prefix, suffix, language, provider: providerId, model, maxTokens } = request.body;
+		const providerKeyHeader = request.headers['x-oxygen-provider-key'];
+		const providerKey = Array.isArray(providerKeyHeader) ? providerKeyHeader[0] : providerKeyHeader;
 
 		if (!prefix) {
 			return reply.status(400).send({ error: 'prefix is required' });
@@ -25,7 +27,7 @@ export async function completionRoutes(app: FastifyInstance, registry: ProviderR
 
 		let llmProvider;
 		try {
-			llmProvider = registry.get(providerId || defaultProvider);
+			llmProvider = registry.get(providerId || defaultProvider, providerKey);
 		} catch (err) {
 			return reply.status(400).send({ error: (err as Error).message });
 		}
@@ -35,6 +37,8 @@ export async function completionRoutes(app: FastifyInstance, registry: ProviderR
 			'Cache-Control': 'no-cache',
 			'Connection': 'keep-alive',
 			'X-Accel-Buffering': 'no',
+			'Access-Control-Allow-Origin': '*',
+			'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Oxygen-Provider-Key',
 		});
 
 		try {
@@ -42,7 +46,7 @@ export async function completionRoutes(app: FastifyInstance, registry: ProviderR
 				prefix,
 				suffix: suffix || '',
 				language: language || 'plaintext',
-				model: model || 'claude-sonnet-4-20250514',
+				model: model || defaultModel,
 				maxTokens: maxTokens || 256,
 			})) {
 				reply.raw.write(`data: ${JSON.stringify({ text: token })}\n\n`);

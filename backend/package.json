@@ -1,7 +1,7 @@
 {
-  "name": "oxygen-backend",
+  "name": "oxygen-coding-agent-backend",
   "version": "0.1.0",
-  "description": "Oxygen AI backend service — LLM proxy with codebase indexing",
+  "description": "Oxygen Coding Agent backend service — LLM proxy with codebase indexing",
   "type": "module",
   "main": "dist/index.js",
   "scripts": {
@@ -13,6 +13,8 @@
     "@anthropic-ai/sdk": "^0.35.0",
     "@fastify/cors": "^10.0.0",
     "@fastify/rate-limit": "^10.0.0",
+    "@fastify/websocket": "^11.2.0",
+    "dotenv": "^17.3.1",
     "fastify": "^5.0.0",
     "openai": "^4.70.0"
   },

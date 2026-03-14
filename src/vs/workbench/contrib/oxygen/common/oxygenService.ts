@@ -1,5 +1,5 @@
 /*---------------------------------------------------------------------------------------------
- *  Copyright (c) Aertoria. All rights reserved.
+ *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
@@ -33,9 +33,14 @@ export interface OxygenContextResult {
 	score: number;
 }
 
+export interface OxygenRequestOptions {
+	provider?: string;
+	model?: string;
+}
+
 export interface IOxygenService {
 	readonly _serviceBrand: undefined;
 
-	sendMessage(message: string, history: OxygenChatMessage[], token: CancellationToken): AsyncIterable<OxygenStreamChunk>;
-	getCompletions(prefix: string, suffix: string, language: string, token: CancellationToken): AsyncIterable<string>;
+	sendMessage(message: string, history: OxygenChatMessage[], token: CancellationToken, options?: OxygenRequestOptions): AsyncIterable<OxygenStreamChunk>;
+	getCompletions(prefix: string, suffix: string, language: string, token: CancellationToken, options?: OxygenRequestOptions): AsyncIterable<string>;
 }
