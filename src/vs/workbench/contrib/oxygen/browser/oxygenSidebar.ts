@@ -115,9 +115,14 @@ class OxygenChatViewPane extends ViewPane {
 	private inputArea!: HTMLTextAreaElement;
 	private sendButton!: HTMLButtonElement;
 	private modelSelect!: HTMLSelectElement;
+	private modelSelect!: HTMLSelectElement;
 	private messages: ChatMessage[] = [];
 	private history: OxygenChatMessage[] = [];
 	private currentCts: CancellationTokenSource | undefined;
+	private readonly messageContentElements = new Map<string, HTMLElement>();
+	private readonly oxygenConfigurationService: IConfigurationService;
+	private selectedProvider: string;
+	private selectedModel: string;
 	private readonly messageContentElements = new Map<string, HTMLElement>();
 	private readonly oxygenConfigurationService: IConfigurationService;
 	private selectedProvider: string;
@@ -152,6 +157,13 @@ class OxygenChatViewPane extends ViewPane {
 		const style = document.createElement('style');
 		style.textContent = `
 			.oxygen-chat-container {
+				--oxygen-surface: color-mix(in srgb, var(--vscode-sideBar-background) 92%, black 8%);
+				--oxygen-elevated-surface: color-mix(in srgb, var(--vscode-sideBar-background) 82%, white 18%);
+				--oxygen-card-surface: color-mix(in srgb, var(--vscode-sideBar-background) 78%, white 22%);
+				--oxygen-muted: color-mix(in srgb, var(--vscode-foreground) 58%, transparent);
+				--oxygen-border: color-mix(in srgb, var(--vscode-foreground) 10%, transparent);
+				--oxygen-strong-border: color-mix(in srgb, var(--vscode-foreground) 14%, transparent);
+				--oxygen-user-surface: color-mix(in srgb, var(--vscode-button-background) 18%, var(--vscode-sideBar-background) 82%);
 				--oxygen-surface: color-mix(in srgb, var(--vscode-sideBar-background) 92%, black 8%);
 				--oxygen-elevated-surface: color-mix(in srgb, var(--vscode-sideBar-background) 82%, white 18%);
 				--oxygen-card-surface: color-mix(in srgb, var(--vscode-sideBar-background) 78%, white 22%);
@@ -440,6 +452,9 @@ class OxygenChatViewPane extends ViewPane {
 			.oxygen-input::placeholder {
 				color: color-mix(in srgb, var(--vscode-input-placeholderForeground, var(--vscode-descriptionForeground)) 68%, transparent);
 			}
+			.oxygen-input::placeholder {
+				color: color-mix(in srgb, var(--vscode-input-placeholderForeground, var(--vscode-descriptionForeground)) 68%, transparent);
+			}
 			.oxygen-input:focus {
 				outline: none;
 			}
@@ -526,6 +541,43 @@ class OxygenChatViewPane extends ViewPane {
 				color: color-mix(in srgb, var(--vscode-button-foreground) 76%, transparent);
 				border-color: color-mix(in srgb, var(--vscode-button-background) 34%, transparent);
 			}
+			.oxygen-chip-static {
+				cursor: default;
+			}
+			.oxygen-select-pill {
+				position: relative;
+				padding-right: 28px;
+			}
+			.oxygen-select-pill select {
+				appearance: none;
+				-webkit-appearance: none;
+				border: none;
+				background: transparent;
+				color: inherit;
+				font: inherit;
+				padding: 0;
+				outline: none;
+				min-width: 0;
+				max-width: 160px;
+			}
+			.oxygen-chip-icon {
+				position: absolute;
+				right: 10px;
+				pointer-events: none;
+				font-size: 12px;
+				opacity: 0.56;
+			}
+			.oxygen-icon-btn:hover,
+			.oxygen-send-btn:hover,
+			.oxygen-select-pill:hover,
+			.oxygen-chip:hover {
+				background: color-mix(in srgb, var(--vscode-sideBar-background) 84%, white 16%);
+			}
+			.oxygen-send-btn {
+				background: color-mix(in srgb, var(--vscode-button-background) 28%, var(--vscode-sideBar-background) 72%);
+				color: color-mix(in srgb, var(--vscode-button-foreground) 76%, transparent);
+				border-color: color-mix(in srgb, var(--vscode-button-background) 34%, transparent);
+			}
 			.oxygen-send-btn:hover {
 				background: color-mix(in srgb, var(--vscode-button-hoverBackground) 38%, var(--vscode-sideBar-background) 62%);
 			}
@@ -568,7 +620,25 @@ class OxygenChatViewPane extends ViewPane {
 				display: inline-flex;
 				font-size: 15px;
 				line-height: 1;
+				display: inline-flex;
+				font-size: 15px;
+				line-height: 1;
 				animation: blink 1s step-end infinite;
+			}
+			.oxygen-icon {
+				font-size: 14px;
+			}
+			.oxygen-send-icon {
+				font-size: 15px;
+			}
+			.oxygen-messages::-webkit-scrollbar {
+				width: 10px;
+			}
+			.oxygen-messages::-webkit-scrollbar-thumb {
+				border-radius: 999px;
+				border: 2px solid transparent;
+				background-clip: padding-box;
+				background-color: color-mix(in srgb, var(--vscode-foreground) 18%, transparent);
 			}
 			.oxygen-icon {
 				font-size: 14px;
@@ -617,6 +687,45 @@ class OxygenChatViewPane extends ViewPane {
 			this.inputArea.style.height = 'auto';
 			this.inputArea.style.height = Math.min(this.inputArea.scrollHeight, 150) + 'px';
 		});
+		inputAreaEl.appendChild(this.inputArea);
+
+		const inputFooter = document.createElement('div');
+		inputFooter.className = 'oxygen-input-footer';
+
+		const inputFooterLeft = document.createElement('div');
+		inputFooterLeft.className = 'oxygen-input-meta';
+
+		const attachButton = this.createIconButton(Codicon.add, 'Add context');
+		attachButton.addEventListener('click', () => this.inputArea.focus());
+		inputFooterLeft.appendChild(attachButton);
+
+		const modeChip = document.createElement('div');
+		modeChip.className = 'oxygen-chip oxygen-chip-static';
+		modeChip.textContent = 'Code';
+		inputFooterLeft.appendChild(modeChip);
+
+		const modelSelectWrap = document.createElement('div');
+		modelSelectWrap.className = 'oxygen-select-pill';
+		this.modelSelect = document.createElement('select');
+		this.modelSelect.title = 'Model';
+		this.modelSelect.addEventListener('change', () => {
+			const { provider, model } = parseModelChoiceValue(this.modelSelect.value);
+			this.selectedProvider = provider;
+			this.selectedModel = model;
+		});
+		this.syncModelSelect();
+		const modelChevron = document.createElement('span');
+		modelChevron.classList.add('oxygen-chip-icon', ...ThemeIcon.asClassNameArray(Codicon.chevronDown));
+		modelSelectWrap.appendChild(this.modelSelect);
+		modelSelectWrap.appendChild(modelChevron);
+		inputFooterLeft.appendChild(modelSelectWrap);
+
+		const inputFooterRight = document.createElement('div');
+		inputFooterRight.className = 'oxygen-input-meta';
+
+		const microphoneButton = this.createIconButton(Codicon.mic, 'Voice input');
+		microphoneButton.addEventListener('click', () => this.inputArea.focus());
+		inputFooterRight.appendChild(microphoneButton);
 		inputAreaEl.appendChild(this.inputArea);
 
 		const inputFooter = document.createElement('div');
@@ -867,6 +976,7 @@ class OxygenChatViewPane extends ViewPane {
 		this.inputArea.style.height = 'auto';
 		this.sendButton.disabled = true;
 		this.modelSelect.disabled = true;
+		this.modelSelect.disabled = true;
 
 		this.currentCts?.cancel();
 		this.currentCts = new CancellationTokenSource();
@@ -893,7 +1003,9 @@ class OxygenChatViewPane extends ViewPane {
 		this.finalizeAssistantProgress(assistantMsg);
 		assistantMsg.isStreaming = false;
 		this.updateMessageContent(assistantEl, assistantMsg);
+		this.updateMessageContent(assistantEl, assistantMsg);
 		this.sendButton.disabled = false;
+		this.modelSelect.disabled = false;
 		this.modelSelect.disabled = false;
 
 		this.history.push({ role: 'user', content: text });
@@ -934,6 +1046,7 @@ class OxygenChatViewPane extends ViewPane {
 
 		el.appendChild(roleLabel);
 		el.appendChild(content);
+		el.appendChild(actions);
 		el.appendChild(actions);
 		this.messagesContainer.appendChild(el);
 		this.scrollToBottom();
@@ -1167,6 +1280,222 @@ class OxygenChatViewPane extends ViewPane {
 		}
 	}
 
+	private appendAssistantChunk(message: ChatMessage, chunk: OxygenStreamChunk): void {
+		if (chunk.type === 'done') {
+			return;
+		}
+
+		const separator = message.content.trim().length > 0 ? '\n\n' : '';
+		switch (chunk.type) {
+			case 'text':
+				message.content += chunk.content;
+				break;
+			case 'thinking':
+				break;
+			case 'tool_use':
+				break;
+			case 'error':
+				message.content += `${separator}Error: ${chunk.content}`;
+				break;
+		}
+	}
+
+	private renderMessageContent(target: HTMLElement, role: ChatMessage['role'], content: string, isStreaming: boolean, progressSteps: readonly ProgressStep[]): void {
+		target.replaceChildren();
+
+		const richContent = document.createElement('div');
+		richContent.className = 'oxygen-rich-content';
+
+		if (role === 'assistant' && progressSteps.length > 0) {
+			richContent.appendChild(this.renderProgressPanel(progressSteps));
+		}
+
+		if (!content && isStreaming) {
+			const cursor = document.createElement('span');
+			cursor.className = 'oxygen-cursor-blink';
+			cursor.textContent = '\u258C';
+			richContent.appendChild(cursor);
+			target.appendChild(richContent);
+			return;
+		}
+
+		if (!content) {
+			if (richContent.children.length > 0) {
+				target.appendChild(richContent);
+			}
+			return;
+		}
+
+		if (role === 'user') {
+			target.textContent = content;
+			return;
+		}
+		const lines = content.replace(/\r/g, '').split('\n');
+		let index = 0;
+
+		while (index < lines.length) {
+			const line = lines[index];
+			const trimmed = line.trim();
+
+			if (!trimmed) {
+				index++;
+				continue;
+			}
+
+			if (trimmed.startsWith('```')) {
+				const language = trimmed.slice(3).trim() || 'Output';
+				const codeLines: string[] = [];
+				index++;
+				while (index < lines.length && !lines[index].trim().startsWith('```')) {
+					codeLines.push(lines[index]);
+					index++;
+				}
+				if (index < lines.length) {
+					index++;
+				}
+
+				const codeCard = document.createElement('div');
+				codeCard.className = 'oxygen-code-card';
+				const codeCardHeader = document.createElement('div');
+				codeCardHeader.className = 'oxygen-code-card-header';
+				codeCardHeader.textContent = language;
+				const codeBlock = document.createElement('pre');
+				codeBlock.className = 'oxygen-code-block';
+				codeBlock.textContent = codeLines.join('\n');
+				codeCard.appendChild(codeCardHeader);
+				codeCard.appendChild(codeBlock);
+				richContent.appendChild(codeCard);
+				continue;
+			}
+
+			const headingMatch = /^(#{1,3})\s+(.+)$/.exec(trimmed);
+			if (headingMatch) {
+				const heading = document.createElement('div');
+				heading.className = `oxygen-rich-heading oxygen-rich-heading-${headingMatch[1].length}`;
+				this.appendInlineContent(heading, headingMatch[2]);
+				richContent.appendChild(heading);
+				index++;
+				continue;
+			}
+
+			if (/^Thought\b/i.test(trimmed)) {
+				const thoughtChip = document.createElement('div');
+				thoughtChip.className = 'oxygen-thought-chip';
+				thoughtChip.textContent = trimmed;
+				richContent.appendChild(thoughtChip);
+				index++;
+				continue;
+			}
+
+			if (/^[-*]\s+/.test(trimmed)) {
+				const list = document.createElement('ul');
+				list.className = 'oxygen-rich-list';
+				while (index < lines.length && /^[-*]\s+/.test(lines[index].trim())) {
+					const itemText = lines[index].trim().replace(/^[-*]\s+/, '');
+					const item = document.createElement('li');
+					const titleMatch = /^\*\*(.+?)\*\*\s*(.*)$/.exec(itemText);
+					if (titleMatch) {
+						const title = document.createElement('span');
+						title.className = 'oxygen-rich-list-item-title';
+						title.textContent = titleMatch[1];
+						item.appendChild(title);
+						if (titleMatch[2]) {
+							item.appendChild(document.createTextNode(titleMatch[2].startsWith(':') ? ` ${titleMatch[2]}` : ` ${titleMatch[2]}`));
+						}
+					} else {
+						this.appendInlineContent(item, itemText);
+					}
+					list.appendChild(item);
+					index++;
+				}
+				richContent.appendChild(list);
+				continue;
+			}
+
+			const orderedMatch = /^\d+\.\s+/.exec(trimmed);
+			if (orderedMatch) {
+				const list = document.createElement('ol');
+				list.className = 'oxygen-rich-list';
+				while (index < lines.length && /^\d+\.\s+/.test(lines[index].trim())) {
+					const item = document.createElement('li');
+					this.appendInlineContent(item, lines[index].trim().replace(/^\d+\.\s+/, ''));
+					list.appendChild(item);
+					index++;
+				}
+				richContent.appendChild(list);
+				continue;
+			}
+
+			const paragraphLines: string[] = [];
+			while (
+				index < lines.length &&
+				lines[index].trim() &&
+				!lines[index].trim().startsWith('```') &&
+				!/^(#{1,3})\s+/.test(lines[index].trim()) &&
+				!/^Thought\b/i.test(lines[index].trim()) &&
+				!/^[-*]\s+/.test(lines[index].trim()) &&
+				!/^\d+\.\s+/.test(lines[index].trim())
+			) {
+				paragraphLines.push(lines[index].trim());
+				index++;
+			}
+
+			const paragraph = document.createElement('p');
+			paragraph.className = trimmed.startsWith('Error:') ? 'oxygen-paragraph oxygen-alert' : 'oxygen-paragraph';
+			this.appendInlineContent(paragraph, paragraphLines.join(' '));
+			richContent.appendChild(paragraph);
+		}
+
+		target.appendChild(richContent);
+	}
+
+	private appendInlineContent(parent: HTMLElement, text: string): void {
+		let cursor = 0;
+		while (cursor < text.length) {
+			const boldIndex = text.indexOf('**', cursor);
+			const codeIndex = text.indexOf('`', cursor);
+			const candidates = [boldIndex, codeIndex].filter(index => index >= 0).sort((left, right) => left - right);
+			const nextTokenIndex = candidates[0];
+
+			if (nextTokenIndex === undefined) {
+				parent.appendChild(document.createTextNode(text.slice(cursor)));
+				break;
+			}
+
+			if (nextTokenIndex > cursor) {
+				parent.appendChild(document.createTextNode(text.slice(cursor, nextTokenIndex)));
+				cursor = nextTokenIndex;
+				continue;
+			}
+
+			if (boldIndex === cursor) {
+				const endIndex = text.indexOf('**', cursor + 2);
+				if (endIndex !== -1) {
+					const strong = document.createElement('strong');
+					strong.textContent = text.slice(cursor + 2, endIndex);
+					parent.appendChild(strong);
+					cursor = endIndex + 2;
+					continue;
+				}
+			}
+
+			if (codeIndex === cursor) {
+				const endIndex = text.indexOf('`', cursor + 1);
+				if (endIndex !== -1) {
+					const code = document.createElement('code');
+					code.className = 'oxygen-inline-code';
+					code.textContent = text.slice(cursor + 1, endIndex);
+					parent.appendChild(code);
+					cursor = endIndex + 1;
+					continue;
+				}
+			}
+
+			parent.appendChild(document.createTextNode(text[cursor]));
+			cursor++;
+		}
+	}
+
 	private scrollToBottom(): void {
 		this.messagesContainer.scrollTop = this.messagesContainer.scrollHeight;
 	}
@@ -1175,6 +1504,53 @@ class OxygenChatViewPane extends ViewPane {
 		super.layoutBody(height, width);
 	}
 }
+
+// --- View Container & View Registration ---
+
+const viewContainer = Registry.as<IViewContainersRegistry>(
+	ViewExtensions.ViewContainersRegistry
+).registerViewContainer({
+	id: OXYGEN_VIEW_CONTAINER_ID,
+	title: nls.localize2('oxygen', 'Oxygen Coding Agent'),
+	ctorDescriptor: new SyncDescriptor(ViewPaneContainer, [OXYGEN_VIEW_CONTAINER_ID, { mergeViewWithContainerWhenSingleView: true }]),
+	icon: oxygenViewIcon,
+	order: 10,
+	hideIfEmpty: false,
+}, ViewContainerLocation.AuxiliaryBar, { isDefault: true, doNotRegisterOpenCommand: true });
+
+Registry.as<IViewsRegistry>(ViewExtensions.ViewsRegistry).registerViews([{
+	id: OXYGEN_SIDEBAR_VIEW_ID,
+	name: nls.localize2('oxygenChat', 'Chat'),
+	containerIcon: oxygenViewIcon,
+	ctorDescriptor: new SyncDescriptor(OxygenChatViewPane),
+	canToggleVisibility: false,
+	canMoveView: true,
+	order: 0,
+}], viewContainer);
+
+class OxygenSidebarStartupContribution {
+	static readonly ID = 'oxygen.sidebarStartupContribution';
+
+	constructor(
+		@IWorkbenchLayoutService private readonly layoutService: IWorkbenchLayoutService,
+		@IViewsService private readonly viewsService: IViewsService,
+	) {
+		setTimeout(() => {
+			void this.showOxygenSidebar();
+		}, 750);
+	}
+
+	private async showOxygenSidebar(): Promise<void> {
+		try {
+			this.layoutService.setPartHidden(false, Parts.AUXILIARYBAR_PART);
+			await this.viewsService.openView(OXYGEN_SIDEBAR_VIEW_ID, false);
+		} catch {
+			return;
+		}
+	}
+}
+
+registerWorkbenchContribution2(OxygenSidebarStartupContribution.ID, OxygenSidebarStartupContribution, WorkbenchPhase.AfterRestored);
 
 // --- View Container & View Registration ---
 

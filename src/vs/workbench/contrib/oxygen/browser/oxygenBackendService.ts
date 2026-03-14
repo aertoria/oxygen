@@ -26,8 +26,20 @@ export class OxygenBackendService implements IOxygenService {
 		'__pycache__', '.venv', 'venv', 'coverage', '.nyc_output',
 	]);
 
+	private static readonly FILE_TREE_MAX_DEPTH = 4;
+	private static readonly FILE_TREE_MAX_FILES = 200;
+	private static readonly ACTIVE_FILE_MAX_LINES = 300;
+
+	private static readonly IGNORED_DIRS = new Set([
+		'node_modules', '.git', 'dist', 'out', 'build', '.next', '.cache',
+		'__pycache__', '.venv', 'venv', 'coverage', '.nyc_output',
+	]);
+
 	constructor(
 		@IConfigurationService private readonly configService: IConfigurationService,
+		@IWorkspaceContextService private readonly workspaceContextService: IWorkspaceContextService,
+		@IFileService private readonly fileService: IFileService,
+		@IEditorService private readonly editorService: IEditorService,
 		@IWorkspaceContextService private readonly workspaceContextService: IWorkspaceContextService,
 		@IFileService private readonly fileService: IFileService,
 		@IEditorService private readonly editorService: IEditorService,
@@ -106,7 +118,9 @@ export class OxygenBackendService implements IOxygenService {
 		if (!control) { return undefined; }
 
 		let model: ITextModel | null = null;
-		model = (control as ICodeEditor).getModel?.() ?? null;
+		if (typeof (control as ICodeEditor).getModel === 'function') {
+			model = (control as ICodeEditor).getModel();
+		}
 
 		if (!model) { return undefined; }
 
@@ -203,9 +217,22 @@ export class OxygenBackendService implements IOxygenService {
 		} catch {
 			systemPrompt = 'You are Oxygen Coding Agent, an AI coding assistant.';
 		}
+		const provider = this.getProvider(options);
+		const model = this.getModel(options);
+
+		let systemPrompt: string;
+		try {
+			systemPrompt = await this.buildSystemPrompt();
+		} catch {
+			systemPrompt = 'You are Oxygen Coding Agent, an AI coding assistant.';
+		}
 
 		const abortController = new AbortController();
 		token.onCancellationRequested(() => abortController.abort());
+
+		// Resolve workspace path for agent mode
+		const workspace = this.workspaceContextService.getWorkspace();
+		const workspacePath = workspace.folders.length > 0 ? workspace.folders[0].uri.fsPath : '';
 
 		// Resolve workspace path for agent mode
 		const workspace = this.workspaceContextService.getWorkspace();
@@ -274,6 +301,8 @@ export class OxygenBackendService implements IOxygenService {
 	async *getCompletions(prefix: string, suffix: string, language: string, token: CancellationToken, options?: OxygenRequestOptions): AsyncIterable<string> {
 		const abortController = new AbortController();
 		token.onCancellationRequested(() => abortController.abort());
+		const provider = this.getProvider(options);
+		const model = this.getModel(options);
 		const provider = this.getProvider(options);
 		const model = this.getModel(options);
 

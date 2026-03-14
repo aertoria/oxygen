@@ -55,6 +55,11 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).regis
 			default: '',
 			description: nls.localize('oxygen.apiKeys.google', 'Google Gemini API key (stored locally)'),
 		},
+		'oxygen.apiKeys.google': {
+			type: 'string',
+			default: '',
+			description: nls.localize('oxygen.apiKeys.google', 'Google Gemini API key (stored locally)'),
+		},
 		'oxygen.apiKeys.openai': {
 			type: 'string',
 			default: '',

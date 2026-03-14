@@ -38,6 +38,11 @@ export interface OxygenRequestOptions {
 	model?: string;
 }
 
+export interface OxygenRequestOptions {
+	provider?: string;
+	model?: string;
+}
+
 export interface IOxygenService {
 	readonly _serviceBrand: undefined;
 
